@@ -17,9 +17,15 @@
 	/// Saves refs to the original (normal size) organs, which are on ice in nullspace in case this quirk gets removed somehow.
 	var/list/obj/item/organ/old_organs
 
+/datum/quirk_constant_data/oversized
+	associated_typepath = /datum/quirk/oversized
+	customization_options = list(
+		/datum/preference/numeric/oversized_body_size
+	)
+
 /datum/quirk/oversized/add(client/client_source)
 	var/mob/living/carbon/human/human_holder = quirk_holder
-	human_holder.dna.features["body_size"] = 2
+	human_holder.dna.features["body_size"] = human_holder.dna.features["oversized_body_size"]
 	if(!isdummy(human_holder))
 		human_holder.dna.update_body_size()
 	human_holder.mob_size = MOB_SIZE_LARGE
@@ -39,7 +45,8 @@
 
 /datum/quirk/oversized/remove()
 	var/mob/living/carbon/human/human_holder = quirk_holder
-	human_holder.dna.features["body_size"] = human_holder?.client?.prefs ?human_holder?.client?.prefs?.read_preference(/datum/preference/numeric/body_size) : 1
+	var/quirk_holder_preferences = human_holder?.client?.prefs
+	human_holder.dna.features["body_size"] = quirk_holder_preferences ? quirk_holder_preferences.read_preference(/datum/preference/numeric/body_size) : 1
 	if(!isdummy(human_holder))
 		human_holder.dna.update_body_size()
 	human_holder.mob_size = MOB_SIZE_HUMAN

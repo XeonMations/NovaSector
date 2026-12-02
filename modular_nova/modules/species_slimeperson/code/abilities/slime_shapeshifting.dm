@@ -13,8 +13,6 @@
 	background_icon_state = "bg_alien"
 	/// Do you need to be a slime-person to use this ability?
 	var/slime_restricted = TRUE
-	///Is the person using this ability oversized?
-	var/oversized_user = FALSE
 	///What text is shown to others when the person uses the ability?
 	var/shapeshift_text = "gains a look of concentration while standing perfectly still. Their body seems to shift and starts getting more goo-like."
 	///List containing all of the available parts
@@ -303,31 +301,30 @@
 		return
 	switch(dna_alteration)
 		if("Body Size")
-			if(oversized_user && !HAS_TRAIT(alterer, TRAIT_OVERSIZED))
-				var/reset_size = tgui_alert(alterer, "Do you wish to return to being oversized?", "Size Change", list("Yes", "No"))
-				if(reset_size == "Yes")
-					alterer.add_quirk(/datum/quirk/oversized)
-					return
-
 			var/new_body_size = tgui_input_number(
 				alterer,
-				"Choose your desired sprite size: ([BODY_SIZE_MIN * 100]% to [BODY_SIZE_MAX * 100]%). Warning: May make your character look distorted",
+				"Choose your desired sprite size: ([BODY_SIZE_MIN * 100]% to [BODY_SIZE_OVERSIZED_MAX * 100]%). Warning: May make your character look distorted",
 				"Size Change",
-				default = min(alterer.dna.features["body_size"] * 100, BODY_SIZE_MAX * 100),
-				max_value = BODY_SIZE_MAX * 100,
+				default = min(alterer.dna.features["body_size"] * 100, BODY_SIZE_OVERSIZED_MAX * 100),
+				max_value = BODY_SIZE_OVERSIZED_MAX * 100,
 				min_value = BODY_SIZE_MIN * 100,
 			)
 			if(!new_body_size)
 				return
-
-			if(HAS_TRAIT(alterer, TRAIT_OVERSIZED))
-				oversized_user = TRUE
-				alterer.remove_quirk(/datum/quirk/oversized)
-
 			new_body_size = new_body_size * 0.01
-			alterer.dna.features["body_size"] = new_body_size
-			alterer.dna.update_body_size()
 
+			if((new_body_size >= BODY_SIZE_OVERSIZED_MIN) && !alterer.has_quirk(/datum/quirk/oversized))
+				var/reset_size = tgui_alert(alterer, "Are you sure? This will add the oversized quirk to your character.", "Size Change", list("Yes", "No"))
+				if(reset_size == "Yes")
+					human_holder.dna.features["oversized_body_size"] = new_body_size
+					alterer.add_quirk(/datum/quirk/oversized)
+			elseif((new_body_size < BODY_SIZE_OVERSIZED_MIN) && alterer.has_quirk(/datum/quirk/oversized))
+				var/reset_size = tgui_alert(alterer, "Are you sure? This will remove the oversized quirk to your character.", "Size Change", list("Yes", "No"))
+				if(reset_size == "Yes")
+					alterer.remove_quirk(/datum/quirk/oversized)
+
+			human_holder.dna.features["body_size"] = new_body_size
+			alterer.dna.update_body_size()
 		if("Genitals")
 			alter_genitals(alterer)
 		if("Mutant Parts")
